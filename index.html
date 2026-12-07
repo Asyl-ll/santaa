@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тайный Санта — жеребьёвка и вишлисты</title>
+<style>
+:root{--bg:#0b1120;--card:rgba(30,41,59,.78);--line:rgba(255,255,255,.12);--text:#f8fafc;--muted:#94a3b8;--red:#ef4444;--red2:#dc2626;--green:#10b981;--gold:#f59e0b;--input:rgba(15,23,42,.8)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
+body{background:radial-gradient(circle at top,#1e293b 0,var(--bg) 70%) fixed;color:var(--text);min-height:100vh;min-height:100dvh;overflow-x:hidden;padding:24px 16px 64px}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{max-width:780px;margin:0 auto;position:relative;z-index:1}
+header{text-align:center;margin-bottom:28px}
+h1{font-size:clamp(28px,5vw,40px);font-weight:800;letter-spacing:-.02em;margin-bottom:8px;background:linear-gradient(135deg,#fff 30%,#fca5a5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.cd{display:flex;justify-content:center;gap:10px;margin-top:18px}
+.cd div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:66px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.cd b{display:block;font-size:20px;color:var(--gold);font-variant-numeric:tabular-nums}
+.cd span{font-size:11px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;margin-bottom:20px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.title{font-size:18px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+input,select{width:100%;background:var(--input);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;font-size:14px;outline:none;transition:border-color .2s}
+input:focus,select:focus,button:focus-visible,a:focus-visible{border-color:var(--red);outline:2px solid var(--gold);outline-offset:2px}
+.row{display:grid;grid-template-columns:1.2fr 1.6fr 1.1fr auto;gap:8px;align-items:center;margin-bottom:10px;background:rgba(15,23,42,.45);padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.06)}
+@media(max-width:680px){.grid,.row{grid-template-columns:1fr}}
+.btn{cursor:pointer;border:1px solid transparent;border-radius:10px;font-weight:600;font-size:14px;padding:10px 16px;transition:background .2s,transform .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--text);background:none;text-decoration:none}
+.primary{background:var(--red);width:100%;padding:14px;font-size:16px;box-shadow:0 8px 20px rgba(239,68,68,.35)}
+.primary:hover{background:var(--red2);transform:translateY(-1px)}
+.ghost{background:rgba(255,255,255,.08);border-color:var(--line)}
+.ghost:hover{background:rgba(255,255,255,.14)}
+.danger{background:rgba(239,68,68,.15);color:#fca5a5;padding:10px 12px}
+.danger:hover{background:rgba(239,68,68,.3)}
+.ok{background:rgba(16,185,129,.18);color:#6ee7b7;border-color:rgba(16,185,129,.35)}
+.err{background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.45);color:#fecaca;padding:12px;border-radius:10px;font-size:14px;margin-top:12px}
+.res{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+.res .linkbox{flex-basis:100%;font-size:12px}
+.spoiler{filter:blur(6px);user-select:none;cursor:pointer;transition:filter .25s;background:rgba(255,255,255,.08);padding:2px 8px;border:0;border-radius:6px;color:inherit;font:inherit}
+.spoiler.on{filter:none;user-select:auto}
+.muted{color:var(--muted);font-size:13px}
+.env-card{text-align:center;padding:36px 24px;border-color:rgba(245,158,11,.35)}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+.pop{animation:pop .55s cubic-bezier(.2,.9,.3,1) both}
+.target{margin:24px auto 0;padding:24px;border-radius:16px;background:rgba(16,185,129,.1);border:1px dashed rgba(16,185,129,.5);max-width:460px}
+.tname{font-size:30px;font-weight:800;color:#6ee7b7;margin:8px 0;overflow-wrap:anywhere}
+.wish{background:rgba(15,23,42,.75);padding:14px;border-radius:12px;margin-top:14px;text-align:left;font-size:14px;line-height:1.5;border:1px solid var(--line);overflow-wrap:anywhere}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header>
+    <h1>Тайный Санта</h1>
+    <div class="cd" aria-label="Время до Нового года">
+      <div><b id="cd-d">00</b><span>дней</span></div><div><b id="cd-h">00</b><span>часов</span></div>
+      <div><b id="cd-m">00</b><span>минут</span></div><div><b id="cd-s">00</b><span>секунд</span></div>
+    </div>
+  </header>
+
+  <!-- Режим участника -->
+  <section id="pv" class="card env-card hidden">
+    <h2 id="pv-hi" style="font-size:24px;margin:8px 0 6px">Привет!</h2>
+    <div id="pv-closed" style="margin-top:24px"><button class="btn primary" style="max-width:300px" id="open-btn">Открыть свой конверт</button></div>
+    <div id="pv-open" class="target hidden">
+      <div class="muted">Ты даришь подарок:</div>
+      <div class="tname" id="pv-target">—</div>
+      <div id="pv-budget" style="font-size:13px;color:var(--gold);font-weight:600"></div>
+      <div class="wish"><div class="muted" style="font-size:12px;margin-bottom:4px">Вишлист</div><div id="pv-wish">—</div></div>
+      <div id="pv-note" style="margin-top:12px;font-size:13px;color:#cbd5e1"></div>
+      <div style="margin-top:20px"><button class="btn ghost" id="to-org">Создать свою жеребьёвку</button></div>
+    </div>
+  </section>
+
+  <!-- Режим организатора -->
+  <div id="org">
+    <div class="card">
+      <div class="title"><span>Настройки игры</span></div>
+      <div class="grid">
+        <div><label for="budget">Бюджет подарка</label><input id="budget" type="text" value="15 000 ₸"></div>
+        <div><label for="meeting">Место и дата вручения</label><input id="meeting" type="text" value="31 декабря при встрече"></div>
+      </div>
+      <div class="title"><span>Участники (<span id="count">0</span>)</span><button class="btn ghost" id="add-btn">+ Добавить участника</button></div>
+      <div id="plist"></div>
+      <div id="err" class="err hidden" role="alert"></div>
+      <div style="margin-top:18px"><button class="btn primary" id="draw-btn">Провести жеребьёвку и создать ссылки</button></div>
+    </div>
+
+    <div id="results" class="card hidden">
+      <div class="title"><span>Персональные ссылки</span><button class="btn ghost" style="font-size:12px;padding:6px 10px" id="spoil-btn">Показать/скрыть пары</button></div>
+      <div id="rlist"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids);
+  return e;
+}
+
+/* ===== 1. Рандом и жеребьёвка ===== */
+// Равномерное целое без модульного перекоса (rejection sampling)
+function randInt(max) {
+  const lim = Math.floor(0x100000000 / max) * max, a = new Uint32Array(1);
+  do { window.crypto.getRandomValues(a); } while (a[0] >= lim);
+  return a[0] % max;
+}
+function shuffle(arr) {
+  const c = [...arr];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+}
+const allowed = (g, r) => g.id !== r.id && g.excludeId !== r.id;
+
+// Паросочетание (алгоритм Куна): res[i] = индекс получателя для дарителя i, либо null.
+// Работает за O(n³), поэтому невозможность решения определяется мгновенно.
+function matching(P) {
+  const n = P.length, owner = Array(n).fill(-1), idx = [...Array(n).keys()];
+  const aug = (g, seen) => {
+    for (const r of shuffle(idx)) {
+      if (!allowed(P[g], P[r]) || seen[r]) continue;
+      seen[r] = true;
+      if (owner[r] < 0 || aug(owner[r], seen)) { owner[r] = g; return true; }
+    }
+    return false;
+  };
+  for (const g of shuffle(idx)) if (!aug(g, Array(n).fill(false))) return null;
+  const res = Array(n);
+  owner.forEach((g, r) => (res[g] = r));
+  return res;
+}
+
+const BT_LIMIT = 200000; // предохранитель от долгого перебора
+function generateSecretSantaPairs(P, maxAttempts = 5000) {
+  const n = P.length;
+  if (n < 2) throw new Error("Нужно минимум 2 участника для жеребьёвки.");
+  for (const g of P) {
+    if (!P.some(r => allowed(g, r)))
+      throw new Error(`Для участника «${g.name}» нет ни одного доступного получателя из-за исключений.`);
+  }
+  // Сразу проверяем, что решение вообще существует (иначе перебор мог бы «зависнуть»)
+  const mt = matching(P);
+  if (!mt) throw new Error("Невозможно составить пары с текущими исключениями. Ослабьте ограничения.");
+
+  const done = (receivers, method) => {
+    const out = P.map((giver, i) => ({ giver, receiver: receivers[i] }));
+    out.method = method;
+    return out;
+  };
+
+  // 1) быстрый путь: случайные перестановки
+  for (let a = 0; a < maxAttempts; a++) {
+    const rec = shuffle(P);
+    if (P.every((g, i) => allowed(g, rec[i]))) return done(rec, "random");
+  }
+  // 2) поиск с возвратом (backtracking)
+  let nodes = 0;
+  const used = new Set(), rec = new Array(n);
+  const bt = i => {
+    if (i === n) return true;
+    if (++nodes > BT_LIMIT) return false;
+    for (const c of shuffle(P.filter(r => !used.has(r.id) && allowed(P[i], r)))) {
+      used.add(c.id); rec[i] = c;
+      if (bt(i + 1)) return true;
+      used.delete(c.id);
+    }
+    return false;
+  };
+  if (bt(0)) return done(rec, "backtracking");
+  // 3) гарантированный запасной вариант: найденное паросочетание
+  return done(mt.map(r => P[r]), "matching");
+}
+
+/* ===== 2. Кодирование ссылок (UTF-8 safe) ===== */
+function encodePayload(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodePayload(token) {
+  let b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+/* ===== 3. Список участников ===== */
+let participants = [
+  { id: "p1", name: "Асыл", wish: "", excludeId: "" },
+  { id: "p2", name: "Арман", wish: "", excludeId: "" },
+  { id: "p3", name: "Камила", wish: "", excludeId: "" },
+  { id: "p4", name: "Алуа", wish: "", excludeId: "" },
+  { id: "p5", name: "Клара", wish: "", excludeId: "" },
+  { id: "p6", name: "Динара", wish: "", excludeId: "" },
+  { id: "p7", name: "Айдана", wish: "", excludeId: "" },
+];
+let idCounter = 8;
+
+function fillSelect(sel, p) {
+  sel.replaceChildren(el("option", { value: "", text: "Без исключений" }));
+  for (const o of participants) {
+    if (o.id === p.id) continue;
+    const opt = el("option", { value: o.id, text: "Не дарить: " + (o.name.trim() || "Без имени") });
+    if (p.excludeId === o.id) opt.selected = true;
+    sel.append(opt);
+  }
+}
+function refreshSelects() {
+  participants.forEach((p, i) => fillSelect($("plist").children[i].querySelector("select"), p));
+}
+function renderParticipants() {
+  const list = $("plist");
+  $("count").textContent = participants.length;
+  list.replaceChildren();
+  for (const p of participants) {
+    const sel = el("select", { "aria-label": "Исключение", onchange: e => (p.excludeId = e.target.value) });
+    fillSelect(sel, p);
+    list.append(el("div", { class: "row" },
+      el("input", { type: "text", maxlength: "40", "aria-label": "Имя", placeholder: "Имя", value: p.name,
+        oninput: e => { p.name = e.target.value; refreshSelects(); } }),
+      el("input", { type: "text", maxlength: "200", "aria-label": "Вишлист", placeholder: "Вишлист", value: p.wish,
+        oninput: e => (p.wish = e.target.value) }),
+      sel,
+      el("button", { class: "btn danger", title: "Удалить", "aria-label": "Удалить участника", text: "✕", onclick: () => removeParticipant(p.id) })
+    ));
+  }
+}
+function addParticipant() {
+  participants.push({ id: "p" + idCounter++, name: "", wish: "", excludeId: "" });
+  renderParticipants();
+  $("plist").lastElementChild.querySelector("input").focus();
+}
+function removeParticipant(id) {
+  if (participants.length <= 2) return showError("Минимум должно остаться 2 участника.");
+  participants = participants.filter(p => p.id !== id);
+  participants.forEach(p => { if (p.excludeId === id) p.excludeId = ""; });
+  hideError();
+  renderParticipants();
+}
+function showError(msg) { const b = $("err"); b.textContent = msg; b.classList.remove("hidden"); }
+function hideError() { $("err").classList.add("hidden"); }
+
+/* ===== 4. Жеребьёвка и ссылки ===== */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (_) { // Telegram WebView, не-HTTPS и т.п.
+    const ta = el("textarea", { readonly: "", style: "position:fixed;top:0;opacity:0" });
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (__) {}
+    ta.remove();
+    return ok;
+  }
+}
+
+function runDraw() {
+  hideError();
+  const cleaned = participants.map(p => ({ ...p, name: p.name.trim(), wish: p.wish.trim() }));
+  if (cleaned.some(p => !p.name)) return showError("Заполните имена всех участников перед жеребьёвкой.");
+  if (new Set(cleaned.map(p => p.name.toLowerCase())).size !== cleaned.length)
+    return showError("Имена не должны повторяться (добавьте фамилию или ник).");
+  let pairs;
+  try { pairs = generateSecretSantaPairs(cleaned); } catch (e) { return showError(e.message); }
+
+  const budget = $("budget").value.trim(), meeting = $("meeting").value.trim();
+  const base = location.href.split("#")[0].split("?")[0];
+  const rlist = $("rlist");
+  rlist.replaceChildren();
+
+  for (const { giver, receiver } of pairs) {
+    const link = `${base}?santa=${encodePayload({ g: giver.name, r: receiver.name, w: receiver.wish, b: budget, m: meeting })}`;
+    const message = `${giver.name}, твоя ссылка на Тайного Санту: ${link}`;
+    const spoiler = el("button", { class: "spoiler", type: "button", text: receiver.name,
+      onclick: e => e.currentTarget.classList.toggle("on") });
+    const item = el("div", { class: "res" });
+    const copyBtn = el("button", { class: "btn ghost", type: "button", text: "Скопировать ссылку" });
+    copyBtn.addEventListener("click", async () => {
+      const ok = await copyText(message);
+      copyBtn.textContent = ok ? "Скопировано!" : "Скопируйте вручную";
+      if (!ok && !item.querySelector(".linkbox")) {
+        const box = el("input", { class: "linkbox", readonly: "", "aria-label": "Ссылка", value: message });
+        item.append(box); box.focus(); box.select();
+      }
+      setTimeout(() => (copyBtn.textContent = "Скопировать ссылку"), 2200);
+    });
+    item.append(
+      el("div", {},
+        el("div", { style: "font-weight:700;font-size:15px", text: "" + giver.name }),
+        el("div", { class: "muted", style: "margin-top:4px" }, "Дарит для: ", spoiler)),
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
+        copyBtn,
+        el("a", { class: "btn ghost", href: link, target: "_blank", rel: "noopener", text: "Открыть ↗" }))
+    );
+    rlist.append(item);
+  }
+  $("results").classList.remove("hidden");
+  $("results").scrollIntoView({ behavior: "smooth" });
+}
+function toggleSpoilers() {
+  const all = [...document.querySelectorAll(".spoiler")];
+  const anyHidden = all.some(s => !s.classList.contains("on"));
+  all.forEach(s => s.classList.toggle("on", anyHidden));
+}
+
+/* ===== 5. Режим участника ===== */
+function checkIncomingToken() {
+  const token = new URLSearchParams(location.search).get("santa");
+  if (!token) return;
+  try {
+    const d = decodePayload(token);
+    if (typeof d.g !== "string" || typeof d.r !== "string") return;
+    $("org").classList.add("hidden");
+    $("pv").classList.remove("hidden");
+    $("pv-hi").textContent = `Привет, ${d.g}!`;
+    $("pv-target").textContent = d.r;
+    if (d.b) $("pv-budget").textContent = `Бюджет подарка: ${d.b}`;
+    if (d.w) $("pv-wish").textContent = d.w;
+    if (d.m) $("pv-note").textContent = `Вручение: ${d.m}`;
+  } catch (e) { console.error("Некорректный токен ссылки", e); }
+}
+function revealEnvelope() {
+  $("pv-closed").classList.add("hidden");
+  const o = $("pv-open");
+  o.classList.remove("hidden");
+  o.classList.add("pop");
+}
+function switchToOrganizer() {
+  history.replaceState({}, document.title, location.pathname);
+  $("pv").classList.add("hidden");
+  $("org").classList.remove("hidden");
+}
+
+/* ===== 6. Таймер и снег ===== */
+function updateCountdown() {
+  const now = new Date(), diff = new Date(now.getFullYear() + 1, 0, 1) - now;
+  const pad = n => String(n).padStart(2, "0");
+  $("cd-d").textContent = pad(Math.floor(diff / 864e5));
+  $("cd-h").textContent = pad(Math.floor(diff / 36e5) % 24);
+  $("cd-m").textContent = pad(Math.floor(diff / 6e4) % 60);
+  $("cd-s").textContent = pad(Math.floor(diff / 1e3) % 60);
+}
+function initSnow() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = $("snow"), ctx = cv.getContext("2d");
+  let w, h;
+  const fit = () => { w = cv.width = innerWidth; h = cv.height = innerHeight; };
+  fit();
+  addEventListener("resize", fit);
+  const flakes = Array.from({ length: 70 }, () => ({
+    x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+    r: Math.random() * 2.5 + 1, vy: Math.random() + 0.4, vx: (Math.random() - 0.5) * 0.5
+  }));
+  (function frame() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(255,255,255,.65)";
+    ctx.beginPath();
+    for (const f of flakes) {
+      ctx.moveTo(f.x, f.y);
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      f.y += f.vy; f.x += f.vx;
+      if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+    }
+    ctx.fill();
+    requestAnimationFrame(frame);
+  })();
+}
+
+/* ===== Инициализация ===== */
+$("add-btn").addEventListener("click", addParticipant);
+$("draw-btn").addEventListener("click", runDraw);
+$("spoil-btn").addEventListener("click", toggleSpoilers);
+$("open-btn").addEventListener("click", revealEnvelope);
+$("to-org").addEventListener("click", switchToOrganizer);
+renderParticipants();
+checkIncomingToken();
+updateCountdown();
+setInterval(updateCountdown, 1000);
+initSnow();
+</script>
+</body>
+</html>
